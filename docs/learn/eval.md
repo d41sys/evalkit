@@ -65,7 +65,14 @@ print("5 mẫu cỡ 20:", five_draws)
 for sample_size in (20, 400):
     measured = spread_of_accuracy(sample_size)
     formula = (0.6 * 0.4 / sample_size) ** 0.5
-    print("n =", sample_size, "| SD đo được:", round(measured, 4), "| sqrt(p(1-p)/n):", round(formula, 4))
+    print(
+        "n =",
+        sample_size,
+        "| SD đo được:",
+        round(measured, 4),
+        "| sqrt(p(1-p)/n):",
+        round(formula, 4),
+    )
 ```
 
 ```
@@ -340,7 +347,14 @@ confidence = rng.beta(12, 1.3, 500)  # mô hình tự tin quá mức: dồn gầ
 correct = rng.random(500) < np.clip(confidence - 0.09, 0, 1)  # độ đúng thật thấp hơn ~9 điểm
 
 gap = abs(confidence.mean() - correct.mean())
-print("accuracy", correct.mean().round(3), "| mean confidence", confidence.mean().round(3), "| gap", gap.round(4))
+print(
+    "accuracy",
+    correct.mean().round(3),
+    "| mean confidence",
+    confidence.mean().round(3),
+    "| gap",
+    gap.round(4),
+)
 
 width_1 = expected_calibration_error(confidence, correct, n_bins=1)
 mass_1 = expected_calibration_error_equal_mass(confidence, correct, n_bins=1)
@@ -352,7 +366,9 @@ print("1 bin          :", round(width_1, 4), round(mass_1, 4))
 print("10 equal-width :", round(width_10, 4))
 print("10 equal-mass  :", round(mass_10, 4))
 print("15 equal-width :", round(width_15, 4))
-print("items per equal-width bin (10):", np.histogram(confidence, bins=10, range=(0, 1))[0].tolist())
+print(
+    "items per equal-width bin (10):", np.histogram(confidence, bins=10, range=(0, 1))[0].tolist()
+)
 ```
 
 ```
@@ -462,7 +478,9 @@ for correct, n in cases:
     standard_error = (p_hat * (1 - p_hat) / n) ** 0.5
     wald = (round(p_hat - 1.96 * standard_error, 3), round(p_hat + 1.96 * standard_error, 3))
     wilson_low, wilson_high = wilson_interval(correct, n, 0.95)
-    print(correct, "/", n, "| Wald", wald, "| Wilson", (round(wilson_low, 3), round(wilson_high, 3)))
+    print(
+        correct, "/", n, "| Wald", wald, "| Wilson", (round(wilson_low, 3), round(wilson_high, 3))
+    )
 
 all_correct = [1.0] * 20
 _, low, high = bootstrap_mean_ci(all_correct, 10_000, method="percentile")
@@ -509,7 +527,9 @@ for true_p, n in [(0.6, 20), (0.9, 20), (0.9, 100)]:
     print("true accuracy", true_p, "n =", n)
     for method in ("wilson", "percentile", "bca", "studentized"):
         coverage, width = measure(method, true_p, n)
-        print("  ", method.ljust(12), "coverage", round(coverage, 3), "| mean width", round(width, 3))
+        print(
+            "  ", method.ljust(12), "coverage", round(coverage, 3), "| mean width", round(width, 3)
+        )
 ```
 
 ```
@@ -591,7 +611,12 @@ correlation = np.corrcoef(scores_3b, scores_1_5b)[0, 1]
 print("diff", round(diff, 4), "| corr(A,B)", round(float(correlation), 3))
 print("SE unpaired", round(float(se_unpaired), 4), "| SE paired", round(float(se_paired), 4))
 print("SE ratio", round(float(se_unpaired / se_paired), 2))
-print("z unpaired", round(float(diff / se_unpaired), 2), "| z paired", round(float(diff / se_paired), 2))
+print(
+    "z unpaired",
+    round(float(diff / se_unpaired), 2),
+    "| z paired",
+    round(float(diff / se_paired), 2),
+)
 print(paired_comparison(scores_3b.tolist(), scores_1_5b.tolist()))
 print("randomisation p", randomization_test_p(diffs))
 ```
@@ -630,7 +655,9 @@ n_items = 240
 repeats = 4000
 
 for difficulty_sd in (0.0, 1.0, 2.0):
-    difficulty = rng.normal(0, difficulty_sd, size=(repeats, n_items))  # độ khó item chung cho hai mô hình
+    difficulty = rng.normal(
+        0, difficulty_sd, size=(repeats, n_items)
+    )  # độ khó item chung cho hai mô hình
     scores_a = (rng.random((repeats, n_items)) < sigmoid(0.4 - difficulty)).astype(float)
     scores_b = (rng.random((repeats, n_items)) < sigmoid(0.0 - difficulty)).astype(float)
     diffs = scores_a - scores_b
@@ -845,7 +872,12 @@ holm_hits = 0
 for row in p_matrix[:5000]:
     holm_hits += min(holm_bonferroni(row.tolist())) < 0.05
 
-print("unadjusted FWER:", round(float(unadjusted), 3), "| formula 1-0.95^10:", round(1 - 0.95**n_tests, 3))
+print(
+    "unadjusted FWER:",
+    round(float(unadjusted), 3),
+    "| formula 1-0.95^10:",
+    round(1 - 0.95**n_tests, 3),
+)
 print("bonferroni FWER:", round(float(bonferroni), 3))
 print("holm FWER      :", round(holm_hits / 5000, 3))
 ```
@@ -1044,10 +1076,22 @@ print("normal-approx n (SD of diffs):", required_sample_size(diff_sd, 0.05))
 print("Connor n:", required_sample_size_binary(discordant_fraction, 0.05, exact=False))
 print("exact n :", required_sample_size_binary(discordant_fraction, 0.05))
 
-print("MDE binary exact at n=240:", round(minimum_detectable_effect_binary(discordant_fraction, 240), 4))
-print("power exact at n=240, gap 0.05:", round(paired_binary_power_exact(240, 0.05, discordant_fraction), 3))
-print("power exact at n=1093, gap 0.05:", round(paired_binary_power_exact(1093, 0.05, discordant_fraction), 4))
-print("size of the test at n=240, gap 0:", round(paired_binary_power_exact(240, 0.0, discordant_fraction), 4))
+print(
+    "MDE binary exact at n=240:",
+    round(minimum_detectable_effect_binary(discordant_fraction, 240), 4),
+)
+print(
+    "power exact at n=240, gap 0.05:",
+    round(paired_binary_power_exact(240, 0.05, discordant_fraction), 3),
+)
+print(
+    "power exact at n=1093, gap 0.05:",
+    round(paired_binary_power_exact(1093, 0.05, discordant_fraction), 4),
+)
+print(
+    "size of the test at n=240, gap 0:",
+    round(paired_binary_power_exact(240, 0.0, discordant_fraction), 4),
+)
 ```
 
 ```
@@ -1079,7 +1123,9 @@ p_tie = 1 - discordant
 
 def multinomial_probability(wins, losses, ties):
     # xác suất tam thức của (A thắng, B thắng, hoà) trong n_pairs cặp
-    orderings = math.factorial(n_pairs) / (math.factorial(wins) * math.factorial(losses) * math.factorial(ties))
+    orderings = math.factorial(n_pairs) / (
+        math.factorial(wins) * math.factorial(losses) * math.factorial(ties)
+    )
     return orderings * p_win**wins * p_loss**losses * p_tie**ties
 
 
@@ -1112,7 +1158,10 @@ for icc in (0.0, 0.1, 0.3, 0.35):
     print("ICC", icc, "| DEFF (cụm cỡ 5):", design_effect(5, icc))
 
 print("n for 80% power, unclustered:", required_sample_size_binary(discordant_fraction, 0.05))
-print("n for 80% power, DEFF 2.4   :", required_sample_size_binary(discordant_fraction, 0.05, deff=2.4))
+print(
+    "n for 80% power, DEFF 2.4   :",
+    required_sample_size_binary(discordant_fraction, 0.05, deff=2.4),
+)
 print("effective n of 200 items at DEFF 2.4:", round(200 / 2.4, 1))
 ```
 
@@ -1187,7 +1236,9 @@ miller_by_hand = math.sqrt(errors.var(ddof=1) / n + same_cluster_cross_sum() / n
 cr1_by_hand = miller_by_hand * math.sqrt(n_clusters / (n_clusters - 1))
 print("naive SE           :", round(naive_se(scores), 4))
 print("Miller, by hand    :", round(miller_by_hand, 4))
-print("Miller, small_sample=False:", round(clustered_se(scores, cluster_codes, small_sample=False), 4))
+print(
+    "Miller, small_sample=False:", round(clustered_se(scores, cluster_codes, small_sample=False), 4)
+)
 print("CR1, by hand       :", round(cr1_by_hand, 4))
 print("CR1, default       :", round(clustered_se(scores, cluster_codes), 4))
 ```
@@ -1235,11 +1286,18 @@ def report(icc, n_clusters, cluster_size=5, reps=3000):
         hits["cr1"] += low <= 0 <= high
         _, low, high = cluster_bootstrap_ci(scores, codes, num_resamples=400, seed=rep)
         hits["cluster_boot"] += low <= 0 <= high
-    variance_ratio = np.var(means, ddof=1) * n_clusters * cluster_size  # so với sigma^2 / n, sigma^2 = 1
+    variance_ratio = (
+        np.var(means, ddof=1) * n_clusters * cluster_size
+    )  # so với sigma^2 / n, sigma^2 = 1
     print("ICC", icc, "|", n_clusters, "clusters x", cluster_size)
     for method, count in hits.items():
         print("   coverage", method.ljust(12), round(float(count) / reps, 3))
-    print("   Var(mean) / (sigma^2/n):", round(float(variance_ratio), 2), "| DEFF formula:", design_effect(cluster_size, icc))
+    print(
+        "   Var(mean) / (sigma^2/n):",
+        round(float(variance_ratio), 2),
+        "| DEFF formula:",
+        design_effect(cluster_size, icc),
+    )
 
 
 report(0.0, 50)
@@ -1310,7 +1368,9 @@ for example_id in example_ids:
     cluster_ids.append(cluster_of[example_id])
 diffs = np.array(diffs_list)
 
-print("items", diffs.size, "| clusters", len(set(cluster_ids)), "| mean diff", round(diffs.mean(), 3))
+print(
+    "items", diffs.size, "| clusters", len(set(cluster_ids)), "| mean diff", round(diffs.mean(), 3)
+)
 ```
 
 ```
@@ -1329,8 +1389,20 @@ codes = encode_clusters(cluster_ids)
 stats = cluster_stats(diffs, codes)
 
 print("naive SE", round(stats.naive_se, 4), "| clustered SE", round(stats.cluster_se, 4))
-print("SE ratio", round(stats.se_ratio, 2), "| ICC", round(stats.icc, 2), "| DEFF", round(stats.deff, 2))
-print("z naive", round(diffs.mean() / stats.naive_se, 2), "| z clustered", round(diffs.mean() / stats.cluster_se, 2))
+print(
+    "SE ratio",
+    round(stats.se_ratio, 2),
+    "| ICC",
+    round(stats.icc, 2),
+    "| DEFF",
+    round(stats.deff, 2),
+)
+print(
+    "z naive",
+    round(diffs.mean() / stats.naive_se, 2),
+    "| z clustered",
+    round(diffs.mean() / stats.cluster_se, 2),
+)
 print("item sign-flip p   ", round(randomization_test_p(diffs), 4))
 print("cluster sign-flip p", round(cluster_randomization_test_p(diffs, cluster_ids), 4))
 ```
@@ -1452,7 +1524,9 @@ from evalkit.ranking import win_matrix
 
 names, wins = win_matrix(matches)  # wins[i][j] = số lần i thắng j
 ratings = bradley_terry_ratings(matches)
-theta = np.array([(ratings[name] - 1000) / 400 * np.log(10) for name in names])  # đổi thang Elo về logit
+theta = np.array(
+    [(ratings[name] - 1000) / 400 * np.log(10) for name in names]
+)  # đổi thang Elo về logit
 games = wins + wins.T
 win_probability = 1 / (1 + np.exp(-(theta[:, None] - theta[None, :])))
 
@@ -1509,7 +1583,13 @@ def fraction(flags):
     return round(float(flags.mean()), 3)
 
 
-print("one order : accuracy", fraction(verdict_1 == truth), "| says A", fraction(verdict_1 == "A"), "(truth 0.5)")
+print(
+    "one order : accuracy",
+    fraction(verdict_1 == truth),
+    "| says A",
+    fraction(verdict_1 == "A"),
+    "(truth 0.5)",
+)
 print("both orders: disagree on", fraction(~agree), "of items")
 print("both orders: accuracy where they agree", fraction(verdict_1[agree] == truth[agree]))
 ```
@@ -1594,7 +1674,12 @@ rng = np.random.default_rng(1)
 human = rng.choice([1, -1], size=1000, p=[0.5, 0.5])
 judge = np.where(rng.random(1000) < 0.9, human, -human)  # đúng 90% trên nhãn cân bằng
 agreement = float((judge == human).mean())
-print("balanced labels: agreement", round(agreement, 3), "| kappa", round(cohen_kappa(judge, human), 3))
+print(
+    "balanced labels: agreement",
+    round(agreement, 3),
+    "| kappa",
+    round(cohen_kappa(judge, human), 3),
+)
 ```
 
 ```
@@ -1719,7 +1804,9 @@ print(template.question)
 for slot in template.slots:
     status = "frozen" if slot.frozen else "free"
     print("slot:", slot.text, slot.value, status, slot.freeze_reason)
-print("steps:", template.steps, "| gold:", template.gold, "| solver on original:", solve(template)[-1])
+print(
+    "steps:", template.steps, "| gold:", template.gold, "| solver on original:", solve(template)[-1]
+)
 print("slot_grid of '20':", slot_grid(template.slots[1]))
 
 for variant in make_variants(template, 2):
@@ -1769,8 +1856,12 @@ from evalkit.mink import min_k_prob
 seen = [-1.0, -1.1, -0.5, -2.0, -1.0, -0.8, -1.2, -0.9, -1.1, -1.0]
 unseen = [-1.0, -1.1, -0.5, -9.0, -1.0, -0.8, -1.2, -0.9, -9.0, -1.0]  # hai token cực hiếm
 
-print("Min-K%(20): seen", round(min_k_prob(seen, 20), 3), "| unseen", round(min_k_prob(unseen, 20), 3))
-print("mean logprob: seen", round(mean_logprob(seen), 3), "| unseen", round(mean_logprob(unseen), 3))
+print(
+    "Min-K%(20): seen", round(min_k_prob(seen, 20), 3), "| unseen", round(min_k_prob(unseen, 20), 3)
+)
+print(
+    "mean logprob: seen", round(mean_logprob(seen), 3), "| unseen", round(mean_logprob(unseen), 3)
+)
 ```
 
 ```
@@ -1834,9 +1925,14 @@ for label, score_function in (("Min-K% K=20", min_k_20), ("mean log-prob", mean_
     original_scores = score_all(score_function, originals)
     paraphrase_scores = score_all(score_function, paraphrases)
     value, low, high = paired_auroc_ci(original_scores, paraphrase_scores, n_boot=2000, seed=0)
-    print("AUROC", label.ljust(14), round(value, 3), "| 95% CI", round(low, 3), "to", round(high, 3))
+    print(
+        "AUROC", label.ljust(14), round(value, 3), "| 95% CI", round(low, 3), "to", round(high, 3)
+    )
 
-print("AUROC token count alone:", round(auroc(score_all(len, originals), score_all(len, paraphrases)), 3))
+print(
+    "AUROC token count alone:",
+    round(auroc(score_all(len, originals), score_all(len, paraphrases)), 3),
+)
 ```
 
 ```
@@ -1876,7 +1972,13 @@ draws = reference_draws(problem, 100, 0)  # 100 lần chọn neo ngẫu nhiên, 
 for strategy, metrics_list in draws.items():
     taus = [metric.tau for metric in metrics_list]
     maes = [metric.mae for metric in metrics_list]
-    print(strategy.ljust(10), "mean tau", round(np.mean(taus), 3), "| mean MAE", round(np.mean(maes), 4))
+    print(
+        strategy.ljust(10),
+        "mean tau",
+        round(np.mean(taus), 3),
+        "| mean MAE",
+        round(np.mean(maes), 4),
+    )
 ```
 
 ```
