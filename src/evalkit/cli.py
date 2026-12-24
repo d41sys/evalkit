@@ -27,6 +27,7 @@ from .aggregate import (
 )
 from .audit import audit, render_audit
 from .clustered import cluster_bootstrap_ci, encode_clusters
+from .gate import EXIT_CODES, gate_items, render_gate
 from .helm import import_helm_lite
 from .helm_metrics import run_metric_check
 from .helm_study import GAPS, run_study
@@ -67,7 +68,7 @@ from .metrics.helm_compat import helm_metric_name
 from .models import DEFAULT_ANTHROPIC_MODEL, Completer, Model, get_model
 from .monitor import period_rates, render_monitor
 from .ranking import bradley_terry_bootstrap, render_bradley_terry
-from .results import ClusterLabel, ItemKey, load_results, merge_clusters
+from .results import ClusterLabel, ItemKey, ResultsTable, load_results, merge_clusters
 from .review import failure_mode_counts, render_failure_modes, write_review_sheet
 from .runner import EceBinning, EvalRecord, generate_leaderboard, run
 from .samples import pass_hat_k
@@ -821,6 +822,42 @@ def failure_modes_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gate_model(table: ResultsTable, name: str | None, path: str, flag: str) -> str:
+    models = table.models()
+    if name is None:
+        if len(models) != 1:
+            raise ValueError(f"{path} has {len(models)} models: choose one with {flag}")
+        return models[0]
+    if name not in models:
+        raise ValueError(f"{path}: no rows for model {name!r}")
+    return name
+
+
+def gate_command(args: argparse.Namespace) -> int:
+    """Non-inferiority gate; exit 0 PASS, 3 FAIL, 4 INCONCLUSIVE, 1 on bad input."""
+    candidate_path = args.candidate_results or args.results
+    try:
+        table_a = load_results(args.results)
+        table_b = load_results(candidate_path) if args.candidate_results else table_a
+        name_a = _gate_model(table_a, args.baseline, args.results, "--baseline")
+        name_b = _gate_model(table_b, args.candidate, candidate_path, "--candidate")
+        if table_a is table_b and name_a == name_b:
+            raise ValueError("baseline and candidate are the same rows")
+        result = gate_items(
+            table_a.item_scores(name_a),
+            table_b.item_scores(name_b),
+            args.margin,
+            merge_clusters(table_a, table_b),
+            allow_missing=args.allow_missing,
+            seed=args.seed,
+        )
+    except (OSError, ValueError, KeyError) as e:
+        sys.stderr.write(f"Error: {e}\n")
+        return 1
+    print(render_gate(result, args.margin))
+    return EXIT_CODES[result.verdict]
+
+
 def monitor_command(args: argparse.Namespace) -> int:
     """Pass rate per period with Wilson CIs; exit 3 when the latest lower bound is too low."""
     try:
@@ -1462,6 +1499,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     mo.add_argument("--threshold", type=float, required=True, help="alert below this lower bound")
     mo.add_argument("--model", default=None, help="only this model's rows")
 
+    ga = subparsers.add_parser(
+        "gate",
+        help="Is the candidate no worse than the baseline by more than a margin? "
+        "Exit 0 PASS, 3 FAIL, 4 INCONCLUSIVE",
+    )
+    ga.add_argument("results", help="results.jsonl of the baseline (scores in [0, 1])")
+    ga.add_argument(
+        "candidate_results", nargs="?", default=None, help="the candidate's file, if separate"
+    )
+    ga.add_argument("--margin", type=float, required=True, help="largest acceptable drop")
+    ga.add_argument("--baseline", default=None, help="model name, if its file has several")
+    ga.add_argument("--candidate", default=None, help="model name, if its file has several")
+    ga.add_argument(
+        "--allow-missing", action="store_true", help="ignore baseline items without a candidate"
+    )
+    ga.add_argument("--seed", type=int, default=0)
+
     # audit command
     au = subparsers.add_parser(
         "audit", help="flag items that look broken, saturated, trivially passable or unstable"
@@ -1521,6 +1575,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return failure_modes_command(args)
     elif args.subcommand == "monitor":
         return monitor_command(args)
+    elif args.subcommand == "gate":
+        return gate_command(args)
     elif args.subcommand == "audit":
         return audit_command(args)
     elif args.subcommand == "trajectory":

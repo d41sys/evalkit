@@ -23,12 +23,32 @@ The last command answers "is model A better than model B?" for every pair, with 
 | `run`, `leaderboard` | Run YAML tasks against models; ranked table with intervals, Elo, calibration |
 | `compare` | Paired test of two models, or all pairs with Holm correction, effect size and power |
 | `judge`, `judge-correct` | LLM-as-judge with position and length controls; pass rate corrected for judge error |
+| `gate` | Regression gate for CI: `PASS`, `FAIL` or `INCONCLUSIVE` for a candidate against a baseline |
 | `monitor`, `review`, `failure-modes`, `audit` | Weekly pass rate with alert; annotation sheet; label counts; broken-item check |
 | `trajectory`, `variance`, `rank` | Agent tool-call metrics; item / prompt / trial variance; Bradley-Terry ranking |
 | `stats-check`, `judge-correct-check` | Monte Carlo check that the statistics above keep their promised error rates |
 | `import-helm`, `helm-study`, `metric-check`, `irt-subset` | Rerun the statistics on public HELM Lite results |
 
 `uv run evalkit <command> --help` lists the options.
+
+### Regression gate
+
+```bash
+uv run evalkit gate baseline.jsonl candidate.jsonl --margin 0.03
+```
+
+The verdict comes from the paired 95% interval of `candidate - baseline`; scores must lie in [0, 1], higher is better.
+
+| Verdict | Exit code | Meaning |
+|---|---|---|
+| `PASS` | 0 | A drop larger than the margin is excluded |
+| `FAIL` | 3 | The candidate is worse, and a drop larger than the margin is possible |
+| `INCONCLUSIVE` | 4 | Neither; the output says about how many items would settle it |
+
+- Items that share a `cluster_id` count as correlated, not as independent evidence.
+- Identical scores on a few items do not pass: with no differing item, a margin of 0.03 needs 71 pass/fail items, or 122 clusters.
+- A baseline item the candidate has no score for is an error (exit 1), unless `--allow-missing` is given.
+- With a true drop equal to the margin, a wrong `PASS` came out in 0.2% to 4.8% of 2,000 simulated runs per design (nominal 2.5%; seven designs, 100 to 1,500 items, clusters of 1 to 40). The 4.8% is 100 independent pass/fail items with a margin of 0.05.
 
 ## Results
 
